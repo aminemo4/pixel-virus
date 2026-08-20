@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelVirus — embed example</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#000; color:#b9b6ae; font:15px/1.6 ui-sans-serif, -apple-system, sans-serif; }
+  section { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:40px 20px; }
+  .virus { width:min(60vh, 80vw); aspect-ratio:1; image-rendering:pixelated; image-rendering:crisp-edges; }
+  p { max-width:38ch; text-align:center; color:#7d7a73; }
+  code { background:#1c1c1c; padding:1px 5px; border-radius:3px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Autoplaying breath. Pauses itself when scrolled out of view. -->
+<section>
+  <canvas class="virus" id="a"></canvas>
+  <p>Breathing. Starts and stops on its own as it enters and leaves the viewport.</p>
+</section>
+
+<!-- 2. Replication scrubbed by scroll position. -->
+<section id="splitSection">
+  <canvas class="virus" id="b"></canvas>
+  <p>Replicating. The split is driven by scroll position, not a timer — scroll through this section slowly.</p>
+</section>
+
+<section><p>End. Scroll back up to run the split in reverse.</p></section>
+
+<script src="pixel-virus.js"></script>
+<script>
+  // --- 1. autoplay -----------------------------------------------------
+  const breather = PixelVirus.create(document.getElementById("a"), { mode: "breathe" });
+  breather.play();
+
+  // --- 2. scroll-scrubbed split ---------------------------------------
+  const splitter = PixelVirus.create(document.getElementById("b"), { mode: "replicate" });
+  splitter.pause();                       // no timer; we drive it by hand
+
+  const section = document.getElementById("splitSection");
+  function onScroll() {
+    const r = section.getBoundingClientRect();
+    // 0 while the section is entering, 1 once it has fully passed through
+    const p = (window.innerHeight - r.top) / (window.innerHeight + r.height);
+    splitter.scrub(Math.max(0, Math.min(1, p)));
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  // Alternatively, to play the split once when it comes into view:
+  //   splitter.setMode("replicate");
+  //   splitter.setConfig({ loop: false });
+  //   splitter.replay();
+</script>
+</body>
+</html>

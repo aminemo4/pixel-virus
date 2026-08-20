@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelVirus Studio</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { height:100%; font:13px/1.45 ui-sans-serif, -apple-system, "Segoe UI", sans-serif; }
+  body { display:flex; background:#14150f; color:#e8e6df; }
+
+  #stageWrap { flex:1; display:flex; align-items:center; justify-content:center; min-width:0; }
+  #stage { display:block; width:min(88vh, 88%); aspect-ratio:1; image-rendering:pixelated; image-rendering:crisp-edges; }
+
+  #panel {
+    width:290px; flex:none; height:100vh; overflow-y:auto;
+    background:#1c1e16; border-left:1px solid #33362a; padding:14px 14px 40px;
+  }
+  #panel h1 { font-size:12px; letter-spacing:.09em; text-transform:uppercase; color:#c9c07a; margin-bottom:12px; }
+  fieldset { border:none; border-top:1px solid #33362a; padding:11px 0 4px; }
+  legend { font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:#8e9179; padding-right:8px; }
+
+  .row { display:flex; align-items:center; gap:8px; margin-bottom:9px; }
+  .row label { flex:1; color:#b9bba6; font-size:12px; }
+  .row output { font-variant-numeric:tabular-nums; color:#e4e04b; font-size:11px; min-width:44px; text-align:right; }
+  input[type=range] { width:100%; accent-color:#e4e04b; }
+  input[type=color] { width:30px; height:22px; padding:0; border:1px solid #44483a; background:none; border-radius:3px; cursor:pointer; }
+
+  .seg { display:flex; gap:6px; margin-bottom:10px; }
+  .seg button {
+    flex:1; padding:7px 6px; font:inherit; font-size:12px; cursor:pointer;
+    background:#252819; color:#b9bba6; border:1px solid #44483a; border-radius:4px;
+  }
+  .seg button[aria-pressed=true] { background:#e4e04b; color:#1c1e16; border-color:#e4e04b; font-weight:600; }
+
+  .btn {
+    width:100%; padding:8px; font:inherit; font-size:12px; cursor:pointer; margin-top:4px;
+    background:#252819; color:#e8e6df; border:1px solid #44483a; border-radius:4px;
+  }
+  .btn:hover { background:#2e3220; }
+  .swatches { display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; }
+  .sw { display:flex; align-items:center; gap:6px; }
+  .sw span { font-size:11px; color:#b9bba6; }
+  .hint { font-size:11px; color:#7e8169; margin-top:7px; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div id="stageWrap"><canvas id="stage"></canvas></div>
+
+<div id="panel">
+  <h1>PixelVirus Studio</h1>
+
+  <fieldset>
+    <legend>Animation</legend>
+    <div class="seg" id="modeSeg">
+      <button data-mode="breathe" aria-pressed="true">Breathe</button>
+      <button data-mode="replicate" aria-pressed="false">Replicate</button>
+    </div>
+    <button class="btn" id="replay">Replay split</button>
+    <div class="row" style="margin-top:9px">
+      <label for="loop">Loop (split &harr; coalesce)</label>
+      <input type="checkbox" id="loop">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Expansion &amp; contraction</legend>
+    <div id="motion"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Replication</legend>
+    <div id="repl"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Form</legend>
+    <div id="form"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Edge texture</legend>
+    <div id="tex"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Colour</legend>
+    <div class="swatches" id="colors"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Handover</legend>
+    <button class="btn" id="svg">Export SVG (current frame)</button>
+    <button class="btn" id="copy">Copy config JSON</button>
+    <button class="btn" id="reset">Reset to defaults</button>
+    <p class="hint">Paste the JSON into <code>PixelVirus.create(canvas, config)</code>.</p>
+  </fieldset>
+</div>
+
+<script src="pixel-virus.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("stage");
+  const virus = PixelVirus.create(canvas, {});
+  virus.play();
+
+  // slider: [key, label, min, max, step, decimals]
+  const GROUPS = {
+    motion: [
+      ["periodSeconds", "Period (s)",      0.6,  6,   0.1, 1],
+      ["scaleMin",      "Contracted",      0.60, 1.0, 0.01, 2],
+      ["scaleMax",      "Expanded",        1.00, 1.6, 0.01, 2]
+    ],
+    repl: [
+      ["separation",    "Separation",      0,   44,  1,    0],
+      ["daughterScale", "Daughter size",   0.5, 1.0, 0.01, 2],
+      ["splitSeconds",  "Split time (s)",  0.5, 8,   0.1,  1],
+      ["splitAngle",    "Split angle",     0,   3.14, 0.01, 2]
+    ],
+    form: [
+      ["gridN",      "Grid (cells)",  32, 96, 1,   0],
+      ["ringInner",  "Ring inner",     4, 26, 0.5, 1],
+      ["ringOuter",  "Ring outer",     6, 28, 0.5, 1],
+      ["hexR",       "Capsid radius",  2, 16, 0.5, 1],
+      ["spikes",     "Spikes",         0, 60, 1,   0],
+      ["spikeLen",   "Spike length",   0,  8, 1,   0]
+    ],
+    tex: [
+      ["densityBias", "Fringe density", 0.2, 1.0, 0.01, 2],
+      ["feather",     "Feather",        0.5, 5.0, 0.05, 2],
+      ["coreHoles",   "Inner holes",    0.0, 0.3, 0.01, 2]
+    ]
+  };
+
+  const COLORS = [
+    ["bg", "Ground"], ["ringLight", "Ring light"], ["ringMain", "Ring main"],
+    ["ringDeep", "Ring deep"], ["capsidMid", "Capsid"], ["capsidDark", "Capsid dark"],
+    ["capsidEdge", "Capsid edge"], ["accent", "Helix"]
+  ];
+
+  const sliders = [];
+
+  function buildSliders(hostId, specs) {
+    const host = document.getElementById(hostId);
+    specs.forEach(function (sp) {
+      const [key, label, min, max, step, dec] = sp;
+      const row = document.createElement("div");
+      row.innerHTML =
+        '<div class="row"><label>' + label + '</label><output></output></div>' +
+        '<div class="row"><input type="range" min="' + min + '" max="' + max + '" step="' + step + '"></div>';
+      const input = row.querySelector("input"), out = row.querySelector("output");
+      const sync = function (v) { input.value = v; out.textContent = Number(v).toFixed(dec); };
+      sync(virus.getConfig()[key]);
+      input.addEventListener("input", function () {
+        const v = parseFloat(input.value);
+        out.textContent = v.toFixed(dec);
+        const patch = {}; patch[key] = v;
+        virus.setConfig(patch);
+      });
+      sliders.push({ key: key, sync: sync });
+      host.appendChild(row);
+    });
+  }
+  Object.keys(GROUPS).forEach(function (g) { buildSliders(g, GROUPS[g]); });
+
+  const swatches = [];
+  const colorHost = document.getElementById("colors");
+  COLORS.forEach(function (pair) {
+    const [key, label] = pair;
+    const d = document.createElement("div");
+    d.className = "sw";
+    d.innerHTML = '<input type="color"><span>' + label + '</span>';
+    const input = d.querySelector("input");
+    input.value = virus.getConfig().colors[key];
+    input.addEventListener("input", function () {
+      const patch = { colors: {} }; patch.colors[key] = input.value;
+      virus.setConfig(patch);
+    });
+    swatches.push({ key: key, input: input });
+    colorHost.appendChild(d);
+  });
+
+  // mode
+  const modeButtons = Array.from(document.querySelectorAll("#modeSeg button"));
+  modeButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      modeButtons.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      virus.setMode(b.dataset.mode);
+    });
+  });
+
+  document.getElementById("replay").addEventListener("click", function () {
+    modeButtons.forEach(function (o) { o.setAttribute("aria-pressed", String(o.dataset.mode === "replicate")); });
+    virus.setMode("replicate");
+    virus.replay();
+  });
+
+  document.getElementById("loop").addEventListener("change", function (e) {
+    virus.setConfig({ loop: e.target.checked });
+    if (e.target.checked) virus.play();
+  });
+
+  document.getElementById("copy").addEventListener("click", function () {
+    const txt = JSON.stringify(virus.getConfig(), null, 2);
+    navigator.clipboard.writeText(txt).then(function () {
+      const b = document.getElementById("copy");
+      b.textContent = "Copied";
+      setTimeout(function () { b.textContent = "Copy config JSON"; }, 1200);
+    });
+  });
+
+  document.getElementById("svg").addEventListener("click", function () {
+    // grab whatever is on screen right now, mid-breath and mid-split included
+    const svg = virus.toSVG();
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "pixel-virus.svg";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    const d = JSON.parse(JSON.stringify(PixelVirus.DEFAULTS));
+    virus.setConfig(d);
+    const cur = virus.getConfig();
+    sliders.forEach(function (s) { s.sync(cur[s.key]); });
+    swatches.forEach(function (s) { s.input.value = cur.colors[s.key]; });
+  });
+})();
+</script>
+</body>
+</html>

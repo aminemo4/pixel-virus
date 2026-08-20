@@ -1,0 +1,17 @@
+# Source media — reference recordings and everything derived from them.
+# Deliberately never published: screen recordings can capture anything that
+# was on screen, and the reference footage is not ours to redistribute.
+*.mp4
+*.mov
+*.MOV
+refs/
+export/*.png
+
+# OS noise
+.DS_Store
+._*
+Thumbs.db
+
+# Internal working notes — kept local, deliberately not published
+CLAUDE.md
+docs/
