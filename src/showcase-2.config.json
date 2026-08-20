@@ -1,0 +1,37 @@
+{
+  "title": "Polio — replication II",
+  "out": ["showcase-2/index.html", "src/showcase-2.html"],
+  "config": {
+    "cellSize": 10, "cols": 0, "gridGap": true, "smoothing": 0.085,
+    "breathSeconds": 2.3, "scaleMin": 0.92, "scaleMax": 1.1,
+    "maxViruses": 200, "fillMargin": 1.15, "zoomFill": 6.8, "zoomOut": 11.36,
+    "cascadeRatio": 0.82, "spacing": 0, "jitter": 0.2, "fieldW": 0, "fieldH": 0,
+    "maxTilt": 0.41887902047863906,
+    "bodyUnit": 0.05, "rimWobble": 0.38, "rimRate": 0.42,
+    "stickiness": 0.55, "snapStart": 0.4, "snapEnd": 0.88,
+    "speckSize": 4, "speckAmount": 0.2, "speckDrift": 1.6, "speckBlink": 0.55,
+    "haloRadius": 1.95, "haloJitter": 0.22,
+    "bandWidth": 7, "widthVary": 0.62, "seed": 1,
+    "bandAngle": -0.5585053606381855,
+    "undulate": 1.15, "flowSpeed": 7,
+    "swayAmp": 15, "swayRate": 0.1, "swayAcross": 0.45,
+    "driftX": 0, "driftY": 0,
+    "colorRate": 1.3, "beat": 0.85, "beatDepth": 0.2, "sparkle": 0.01,
+    "inkiness": 0.52,
+    "colors": {
+      "black": "#000000", "navy": "#292970", "blue": "#5d7ebc",
+      "lightblue": "#85a0d1", "pink": "#d24c7b", "yellow": "#f3eb47",
+      "yellowMid": "#e4e060", "yellowLight": "#e8e46e", "yellowDeep": "#ddc058",
+      "cream": "#eee6df", "offwhite": "#ece9d7", "capsidLight": "#f0e6df",
+      "capsidMid": "#f5ec00", "capsidDark": "#3a88fe", "speck": "#16163a",
+      "capsidEdge": "#74a7fe", "accent": "#e63b7a"
+    }
+  },
+  "keyframes": [
+    {"p":0.02,"values":{"driftX":-14,"driftY":-12,"flowSpeed":2.5,"undulate":0.35,"colorRate":1.3,"beat":0.85,"inkiness":0.58,"beatDepth":0.2,"bandWidth":5,"widthVary":1,"bandAngle":-0.5585053606381855,"speckSize":3,"speckAmount":0.2,"speckDrift":3.3,"speckBlink":0.85,"swayAmp":5,"swayRate":0.07,"swayAcross":0.45,"haloRadius":1.25,"haloJitter":0.22,"sparkle":0.01}},
+    {"p":0.26,"values":{"driftX":0,"driftY":0,"flowSpeed":7,"undulate":1.15,"colorRate":1.3,"beat":0.85,"inkiness":0.52,"beatDepth":0.2,"bandWidth":5,"widthVary":1,"bandAngle":-0.5585053606381855,"speckSize":4,"speckAmount":0.2,"speckDrift":1.6,"speckBlink":0.55,"swayAmp":15,"swayRate":0.1,"swayAcross":0.45,"haloRadius":1.4,"haloJitter":0.22,"sparkle":0.01}},
+    {"p":0.5,"values":{"driftX":5.5,"driftY":4,"flowSpeed":4,"undulate":0.55,"colorRate":0.7,"beat":0.85,"inkiness":0.73,"beatDepth":0.2,"bandWidth":4.5,"widthVary":0.62,"bandAngle":-0.5585053606381855,"speckSize":3,"speckAmount":0.09,"speckDrift":1.6,"speckBlink":0.55,"swayAmp":7,"swayRate":0.1,"swayAcross":0.45,"haloRadius":1.8,"haloJitter":0.22,"sparkle":0.024}},
+    {"p":0.74,"values":{"driftX":11.5,"driftY":10,"flowSpeed":3.5,"undulate":1.2,"colorRate":0.85,"beat":0.45,"inkiness":0.74,"beatDepth":0.2,"bandWidth":4.5,"widthVary":1,"bandAngle":-0.5585053606381855,"speckSize":2.5,"speckAmount":0.14,"speckDrift":1.6,"speckBlink":0.55,"swayAmp":8,"swayRate":0.1,"swayAcross":0.45,"haloRadius":1.95,"haloJitter":0.22,"sparkle":0.01}},
+    {"p":0.96,"values":{"driftX":14,"driftY":12,"flowSpeed":2.5,"undulate":0.4,"colorRate":0.95,"beat":0.6,"inkiness":0.65,"beatDepth":0.2,"bandWidth":5,"widthVary":1,"bandAngle":-0.5585053606381855,"speckSize":2,"speckAmount":0.2,"speckDrift":5.1,"speckBlink":1.1,"swayAmp":7,"swayRate":0.1,"swayAcross":0.45,"haloRadius":1.95,"haloJitter":0.22,"sparkle":0.04}}
+  ]
+}

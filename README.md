@@ -4,16 +4,19 @@ Pixel-art polio virus components for scroll-driven web animation. Everything is
 drawn on a single pixel grid: the background field, the viruses, and the dark
 halo where they meet.
 
-**[Live showcase →](https://aminemo4.github.io/pixel-virus/)**
+**Live showcases**
+
+- **[One →](https://aminemo4.github.io/pixel-virus/)** — fine grid (5px cells)
+- **[Two →](https://aminemo4.github.io/pixel-virus/showcase-2/)** — chunky grid (10px cells)
 
 ## What's here
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The showcase — generated, and what the live link serves. |
-| `src/showcase.html` | Identical copy of the above. |
-| `src/showcase.config.json` | The locked settings and keyframes the showcase is built from. |
-| `tools/build-showcase.py` | Rebuilds both showcase files from the engine + config. |
+| `index.html` | Showcase one — generated. |
+| `showcase-2/index.html` | Showcase two — generated. |
+| `src/*.config.json` | The locked settings and keyframes each showcase is built from. |
+| `tools/build-showcase.py` | Rebuilds every showcase from the engine + configs. |
 | `src/polio-field-v2.js` | The scroll-driven field component (`PolioFieldV2`). |
 | `src/field-demo-v2.html` | The same component with a frame-by-frame authoring panel. |
 | `src/polio-field.js` | Earlier variant, kept for comparison (`PolioField`). |
@@ -51,13 +54,16 @@ scrolled out of view.
 
 ## Rebuilding the showcase
 
-`index.html` and `src/showcase.html` inline the engine so the page is
-self-contained, which makes them build artefacts. After changing
-`src/polio-field-v2.js` or `src/showcase.config.json`:
+The showcases inline the engine so each page is self-contained, which makes
+them build artefacts. After changing `src/polio-field-v2.js` or any
+`src/*.config.json`:
 
 ```bash
 python3 tools/build-showcase.py
 ```
+
+Adding a showcase means adding one `src/*.config.json` with its own `title`
+and `out` paths — the build script needs no edits.
 
 ## Notes
 

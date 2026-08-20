@@ -1,31 +1,25 @@
 #!/usr/bin/env python3
-"""Build the showcase from the engine + the locked settings.
+"""Build every showcase from the engine + its locked settings.
 
-The showcase inlines the engine so the page is a single self-contained file.
-That means it is a BUILD ARTEFACT: change src/polio-field-v2.js or
-src/showcase.config.json and run this, or the published page silently lags
-behind the source.
+A showcase inlines the engine so the page is a single self-contained file.
+That makes the output a BUILD ARTEFACT: change src/polio-field-v2.js or any
+src/*.config.json and re-run this, or the published pages silently lag behind.
 
     python3 tools/build-showcase.py
 
-Writes src/showcase.html and index.html (the GitHub Pages entry point).
+Each src/*.config.json declares its own title and output paths, so adding a
+showcase means adding one config file -- nothing here needs editing.
 """
-import io, json, os, sys
+import glob, io, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-def read(*parts):
-    return io.open(os.path.join(ROOT, *parts), encoding="utf-8").read()
-
-engine  = read("src", "polio-field-v2.js")
-payload = json.loads(read("src", "showcase.config.json"))
 
 PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Polio &mdash; replication</title>
+<title>__TITLE__</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { background:#000; }
@@ -56,7 +50,7 @@ PAGE = """<!DOCTYPE html>
 /* ---------------------------------------------------------------------------
    GENERATED FILE -- do not edit by hand.
    Built by tools/build-showcase.py from src/polio-field-v2.js
-   and src/showcase.config.json. Re-run that script after changing either.
+   and __SOURCE__. Re-run that script after changing either.
    --------------------------------------------------------------------------- */
 __ENGINE__
 </script>
@@ -86,11 +80,28 @@ __ENGINE__
 </html>
 """
 
-html = (PAGE
-        .replace("__ENGINE__", engine)
-        .replace("__CONFIG__", json.dumps(payload["config"], indent=2))
-        .replace("__KEYFRAMES__", json.dumps(payload["keyframes"], indent=2)))
+engine = io.open(os.path.join(ROOT, "src", "polio-field-v2.js"), encoding="utf-8").read()
 
-for target in (os.path.join("src", "showcase.html"), "index.html"):
-    io.open(os.path.join(ROOT, target), "w", encoding="utf-8").write(html)
-    print("wrote %-22s %6.1f KB" % (target, len(html) / 1024))
+configs = sorted(glob.glob(os.path.join(ROOT, "src", "*.config.json")))
+if not configs:
+    raise SystemExit("no src/*.config.json found")
+
+for cfg_path in configs:
+    rel = os.path.relpath(cfg_path, ROOT)
+    payload = json.load(io.open(cfg_path, encoding="utf-8"))
+    outs = payload.get("out")
+    if not outs:
+        raise SystemExit("%s has no \"out\" list" % rel)
+
+    html = (PAGE
+            .replace("__TITLE__", payload.get("title", "Polio"))
+            .replace("__SOURCE__", rel)
+            .replace("__ENGINE__", engine)
+            .replace("__CONFIG__", json.dumps(payload["config"], indent=2))
+            .replace("__KEYFRAMES__", json.dumps(payload["keyframes"], indent=2)))
+
+    for target in outs:
+        full = os.path.join(ROOT, target)
+        os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
+        io.open(full, "w", encoding="utf-8").write(html)
+        print("%-28s -> %-26s %6.1f KB" % (rel, target, len(html) / 1024))
