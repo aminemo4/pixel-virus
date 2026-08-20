@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Polio — replication</title>
+<title>Polio &mdash; replication</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { background:#000; }
@@ -32,8 +32,9 @@
 
 <script>
 /* ---------------------------------------------------------------------------
-   PolioFieldV2 engine, inlined so this page is a single self-contained file.
-   Generated from src/polio-field-v2.js -- if that changes, regenerate this.
+   GENERATED FILE -- do not edit by hand.
+   Built by tools/build-showcase.py from src/polio-field-v2.js
+   and src/showcase.config.json. Re-run that script after changing either.
    --------------------------------------------------------------------------- */
 /* PolioFieldV2 — scroll-driven pixel-field, with the ORIGINAL PixelVirus body.
  *
@@ -114,6 +115,18 @@
     fieldW: 0,               // 0 = derive from the viewport; set to override
     fieldH: 0,
     maxTilt: 24 * Math.PI / 180,
+
+    // ---- the rim ----
+    // The virus carries its OWN pixel grid, in world units, independent of the
+    // screen grid. Rim radii snap to it, so the breath pushes the outline across
+    // discrete steps and the edge pops between sizes the way pixel art does.
+    // Without this the rim is a fixed sawtooth: at small scale screen-cell
+    // quantisation hides that, but zoomed in it reads as a rigid gear.
+    // It self-limits -- once the screen grid is coarser than bodyUnit (i.e.
+    // zoomed out) screen quantisation dominates again and this does nothing.
+    bodyUnit: 0.05,          // = 1/20 of the ring radius, the original PixelVirus cell
+    rimWobble: 0.38,         // how much each spoke breathes in and out on its own
+    rimRate: 0.42,           // spoke wobbles per second
 
     // ---- the clinging split ----
     stickiness: 0.55,        // neck thickness while a daughter clings, world units
@@ -263,6 +276,7 @@
     let phX = 0, phY = 0, warpT = 0, colorT = 0, beatT = 0;
     let flowPh = 0, swayPh = 0;      // per-streak slide, and the diagonal swing
     let spkX = 0, spkY = 0, spkT = 0;
+    let rimPh = 0;
     let swayU = 0, swayV = 0;        // resolved once per frame, not per cell
     let keys = [];        // keyframes: [{p, values:{...}}], sorted by p
     let override = null;  // live edit: wins over keyframes while authoring
@@ -494,6 +508,12 @@
     // which belongs to one centre and is never blended.
     // The clean analytic body (v1's), but driven by `rho` -- the smooth-min
     // blended radius -- so it still clings and splits. Crisp ring, no dither.
+    // Snap a virus-space radius to the body's own grid, measured in WORLD space
+    // so that breathing (which changes s) walks the value across the steps.
+    function snapW(v, s, unit) {
+      return unit > 1e-5 ? Math.round(v * s / unit) * unit / s : v;
+    }
+
     function virusSample(lx, ly, s, rho) {
       const hx = lx / s, hy = ly / s;
 
@@ -508,22 +528,33 @@
       }
 
       const r = rho;
-      if (r > RING_OUTER + SPIKE_LEN + 0.02) return 0;
+      const unit = cfg.bodyUnit;
+      if (r > RING_OUTER + SPIKE_LEN * 1.25 * (1 + cfg.rimWobble) + unit + 0.02) return 0;
+
+      // both rim edges live on the body's grid, so the ring itself steps as it breathes
+      const ringO = snapW(RING_OUTER, s, unit);
+      const ringI = snapW(RING_INNER, s, unit);
 
       const a = Math.atan2(ly, lx);
-      if (r > RING_OUTER) {
+      if (r > ringO) {
         const slot = (a + Math.PI) / (2 * Math.PI) * SPIKE_COUNT;
         const spoke = Math.floor(slot), frac = slot - spoke;
-        const len = SPIKE_LEN * (0.35 + 0.9 * hash2i(spoke, 7));
-        const out = (r - RING_OUTER) / len;
-        if (out > 1) return 0;
+        // Each spoke breathes on its own phase, so they cross their steps at
+        // different moments. In unison they would all click over together and
+        // the rim would still read as a machine.
+        let len = SPIKE_LEN * (0.35 + 0.9 * hash2i(spoke, 7));
+        len *= 1 + cfg.rimWobble *
+               Math.sin(rimPh * 6.283185 + spoke * 2.3999 + hash2i(spoke, 31) * 6.283185);
+        const tip = snapW(RING_OUTER + len, s, unit);
+        if (r > tip) return 0;
+        const out = (r - ringO) / Math.max(1e-4, tip - ringO);
         const wide = (0.30 + 0.38 * hash2i(spoke, 23)) * (1 - out * 0.62);
         if (Math.abs(frac - 0.5) > wide * 0.5) return 0;
         return hash2i(spoke, 11) > 0.45 ? P.yellow : P.yellowDeep;
       }
-      if (r < RING_INNER) return 0;
+      if (r < ringI) return 0;
 
-      const frac = (r - RING_INNER) / (RING_OUTER - RING_INNER);
+      const frac = (r - ringI) / Math.max(1e-4, ringO - ringI);
       if (frac < 0.14 || frac > 0.86) return P.yellowDeep;
       return frac > 0.45 ? P.yellow : P.yellowLight;
     }
@@ -635,7 +666,8 @@
             v.k = cfg.stickiness * decay * s;
           }
         }
-        v.rad = (RING_OUTER + SPIKE_LEN) * s / worldPerCell;
+        v.rad = (RING_OUTER + SPIKE_LEN * 1.25 * (1 + cfg.rimWobble) + cfg.bodyUnit)
+                * s / worldPerCell;
         v.halo = A.haloRadius * s / worldPerCell;
         if (v.sx + v.halo < 0 || v.sx - v.halo > cols) continue;
         if (v.sy + v.halo < 0 || v.sy - v.halo > rows) continue;
@@ -734,6 +766,7 @@
       spkX   += A.speckDrift * dt;          // the speck field wanders...
       spkY   += A.speckDrift * 0.6 * dt;
       spkT   += A.speckBlink * dt;          // ...and turns over as it goes
+      rimPh  += cfg.rimRate  * dt;
       flowPh += A.flowSpeed * dt;
       swayPh += A.swayRate  * dt;
       // constant across the frame, so it costs nothing per cell

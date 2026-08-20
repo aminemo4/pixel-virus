@@ -10,7 +10,10 @@ halo where they meet.
 
 | File | What it is |
 | --- | --- |
-| `src/showcase.html` | The showcase. One self-contained file — open it and scroll. |
+| `index.html` | The showcase — generated, and what the live link serves. |
+| `src/showcase.html` | Identical copy of the above. |
+| `src/showcase.config.json` | The locked settings and keyframes the showcase is built from. |
+| `tools/build-showcase.py` | Rebuilds both showcase files from the engine + config. |
 | `src/polio-field-v2.js` | The scroll-driven field component (`PolioFieldV2`). |
 | `src/field-demo-v2.html` | The same component with a frame-by-frame authoring panel. |
 | `src/polio-field.js` | Earlier variant, kept for comparison (`PolioField`). |
@@ -45,6 +48,16 @@ drifts below the fold with the camera following.
 
 `setProgress(p)` drives it from any scroll library. It pauses itself when
 scrolled out of view.
+
+## Rebuilding the showcase
+
+`index.html` and `src/showcase.html` inline the engine so the page is
+self-contained, which makes them build artefacts. After changing
+`src/polio-field-v2.js` or `src/showcase.config.json`:
+
+```bash
+python3 tools/build-showcase.py
+```
 
 ## Notes
 
